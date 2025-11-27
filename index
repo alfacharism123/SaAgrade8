@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Project Dashboard: The Service Equation</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Placeholder Comments Required -->
+    <!-- Chosen Palette: Warm Neutrals & Academic Focus. Background: #FDFBF7 (Warm Paper), Text: #1F2937 (Slate), Accents: #10B981 (Success Green), #EF4444 (Cost Red), #3B82F6 (Action Blue). -->
+    <!-- Application Structure Plan: A tab-based 'Project Dashboard' that mimics the 4-Meeting structure of the Guidebook. 
+         1. 'Mission Control': Home/Overview.
+         2. 'Project Menu': Interactive cards to select the project type (Upcycle, Breakfast, Exam Kit).
+         3. 'Meeting 1: Blueprint': Input forms for financial modeling (Fixed/Variable costs) and auto-generating the equations.
+         4. 'Meeting 2: Factory': Visualizing the math with a dynamic Chart.js Line Chart (Cost vs Revenue) to see the Break-Even Point.
+         5. 'Meeting 3: Action': A live sales tracker that updates the math and chart in real-time.
+         6. 'Meeting 4: Legacy': Final profit calculation and reflection.
+         Why? This linear yet explorable structure guides students through the chronological workflow of the project while keeping the math (the core mechanic) accessible and interactive at every stage. -->
+    <!-- Visualization & Content Choices: 
+         1. Project Menu: Grid of cards with toggleable details -> Allows comparison of options.
+         2. Math Modeler: Input fields with real-time equation generation -> Demystifies the algebra by connecting it to real numbers.
+         3. Break-Even Graph: Chart.js Line Chart -> Visually demonstrates the intersection of Cost and Revenue (BEP).
+         4. Sales Tracker: Interactive counter -> Gamifies the sales process and provides instant feedback on profitability.
+         5. Progress Bars: Visual indicators for 'Distance to Break-Even'. 
+         Confirming NO SVG graphics used (using Unicode/CSS shapes). NO Mermaid JS used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF7; /* Warm Paper */
+            color: #1F2937;
+        }
+        .nav-item.active {
+            border-bottom: 3px solid #3B82F6; /* Action Blue */
+            color: #1D4ED8;
+            font-weight: 600;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px; /* Max width constraint */
+            margin-left: auto;
+            margin-right: auto;
+            height: 40vh; /* Responsive height */
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8; 
+        }
+        .step-indicator {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl mr-2">🚀</span>
+                    <div>
+                        <h1 class="text-lg font-bold text-gray-900 leading-tight">Service Equation Dashboard</h1>
+                        <p class="text-xs text-gray-500">SPLDV x Social Entrepreneurship</p>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center space-x-4">
+                    <span class="text-sm text-gray-600">Group Name:</span>
+                    <input type="text" id="groupNameInput" placeholder="Enter Team Name" class="border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+            </div>
+            <!-- Navigation Tabs -->
+            <nav class="flex space-x-8 overflow-x-auto no-scrollbar -mb-px" aria-label="Tabs">
+                <button onclick="switchTab('mission')" class="nav-item active whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300" id="tab-mission">
+                    The Mission
+                </button>
+                <button onclick="switchTab('projects')" class="nav-item whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300" id="tab-projects">
+                    Project Menu
+                </button>
+                <button onclick="switchTab('meeting1')" class="nav-item whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300" id="tab-meeting1">
+                    Meeting 1: Blueprint
+                </button>
+                <button onclick="switchTab('meeting2')" class="nav-item whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300" id="tab-meeting2">
+                    Meeting 2: Factory
+                </button>
+                <button onclick="switchTab('meeting3')" class="nav-item whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300" id="tab-meeting3">
+                    Meeting 3: Action
+                </button>
+                <button onclick="switchTab('meeting4')" class="nav-item whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300" id="tab-meeting4">
+                    Meeting 4: Legacy
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+        <!-- SECTION: THE MISSION -->
+        <section id="mission" class="tab-content block animate-fade-in">
+            <div class="bg-white rounded-lg card-shadow p-6 mb-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">🎯 The Mission: Sustainable Social Impact</h2>
+                <div class="prose max-w-none text-gray-600">
+                    <p class="mb-4">
+                        Welcome to the <strong>Service Equation</strong>. Your goal is not just to "sell something," but to build a 
+                        <span class="text-blue-600 font-semibold">sustainable social enterprise</span>. 
+                        In the real world, good intentions fail if the numbers don't add up.
+                    </p>
+                    <p class="mb-6">
+                        You will use <strong>Linear Equations</strong> to answer two critical business questions:
+                    </p>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-red-50 p-4 rounded-lg border-l-4 border-red-500">
+                            <h3 class="font-bold text-red-700 text-lg mb-2">1. Survival</h3>
+                            <p>How many units <em>must</em> we sell to avoid losing our own money?</p>
+                            <p class="text-sm mt-2 font-mono text-red-600">Break-Even Point Analysis</p>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                            <h3 class="font-bold text-green-700 text-lg mb-2">2. Impact</h3>
+                            <p>How do we maximize the donation gap between our revenue and our costs?</p>
+                            <p class="text-sm mt-2 font-mono text-green-600">Profit Maximization</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-blue-50 rounded-lg p-6 border border-blue-100">
+                <h3 class="text-lg font-semibold text-blue-900 mb-2">Your Team Structure</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded shadow-sm">
+                        <div class="font-bold text-gray-900">Joy (Analyst)</div>
+                        <div class="text-sm text-gray-500">Master of Numbers. Handles the math, equations, and tracking.</div>
+                    </div>
+                    <div class="bg-white p-4 rounded shadow-sm">
+                        <div class="font-bold text-gray-900">Darren (Production)</div>
+                        <div class="text-sm text-gray-500">Master of Goods. Handles shopping, quality control, and logistics.</div>
+                    </div>
+                    <div class="bg-white p-4 rounded shadow-sm">
+                        <div class="font-bold text-gray-900">Joshua (Media)</div>
+                        <div class="text-sm text-gray-500">Master of Voice. Handles branding, the graph, and sales pitch.</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 text-center">
+                <button onclick="switchTab('projects')" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition duration-300 shadow-lg">
+                    Choose Your Project Strategy →
+                </button>
+            </div>
+        </section>
+
+        <!-- SECTION: PROJECT MENU -->
+        <section id="projects" class="tab-content hidden">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">📂 Project Menu</h2>
+                <p class="text-gray-600">Review the three available business models. Choose ONE that your team is passionate about and fits your skills.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Option 1 -->
+                <div class="bg-white rounded-xl card-shadow overflow-hidden flex flex-col h-full border hover:border-blue-400 transition-colors">
+                    <div class="bg-green-100 p-4 border-b border-green-200">
+                        <h3 class="text-lg font-bold text-green-800">Option 1: Zero-Waste Upcycle</h3>
+                        <p class="text-xs text-green-700 uppercase tracking-wide font-semibold mt-1">Eco-Entrepreneurship</p>
+                    </div>
+                    <div class="p-6 flex-grow">
+                        <p class="text-gray-700 mb-4 text-sm">Transform potential landfill waste (bottles/paper) into high-value functional art (stools/decor).</p>
+                        <div class="bg-gray-50 p-3 rounded mb-4">
+                            <h4 class="text-xs font-bold text-gray-500 uppercase mb-2">Math Profile</h4>
+                            <ul class="text-sm space-y-1">
+                                <li class="flex justify-between"><span>Gradient ($m$):</span> <span class="text-green-600 font-bold">LOW</span></li>
+                                <li class="flex justify-between"><span>Fixed Cost ($c$):</span> <span class="text-orange-600 font-bold">HIGH</span></li>
+                                <li class="text-xs text-gray-500 italic mt-1">Main cost is tools. Materials are free!</li>
+                            </ul>
+                        </div>
+                        <div class="space-y-2">
+                            <h4 class="text-sm font-semibold text-gray-900">Strategy Tips:</h4>
+                            <p class="text-xs text-gray-600"><strong>Joy:</strong> Calculate labor time vs price.</p>
+                            <p class="text-xs text-gray-600"><strong>Darren:</strong> Quality is King. Test durability.</p>
+                        </div>
+                    </div>
+                    <div class="p-4 bg-gray-50 border-t border-gray-100 text-center">
+                        <button onclick="selectProject('Zero-Waste Upcycle')" class="text-blue-600 font-semibold text-sm hover:underline">Select This Project</button>
+                    </div>
+                </div>
+
+                <!-- Option 2 -->
+                <div class="bg-white rounded-xl card-shadow overflow-hidden flex flex-col h-full border hover:border-blue-400 transition-colors">
+                    <div class="bg-yellow-100 p-4 border-b border-yellow-200">
+                        <h3 class="text-lg font-bold text-yellow-800">Option 2: Healthy Breakfast Club</h3>
+                        <p class="text-xs text-yellow-700 uppercase tracking-wide font-semibold mt-1">Food Business</p>
+                    </div>
+                    <div class="p-6 flex-grow">
+                        <p class="text-gray-700 mb-4 text-sm">Provide nutritious, pre-ordered energy boosters (sandwiches/salad) to improve student focus. Zero waste model.</p>
+                        <div class="bg-gray-50 p-3 rounded mb-4">
+                            <h4 class="text-xs font-bold text-gray-500 uppercase mb-2">Math Profile</h4>
+                            <ul class="text-sm space-y-1">
+                                <li class="flex justify-between"><span>Gradient ($m$):</span> <span class="text-red-600 font-bold">HIGH</span></li>
+                                <li class="flex justify-between"><span>Fixed Cost ($c$):</span> <span class="text-yellow-600 font-bold">MED</span></li>
+                                <li class="text-xs text-gray-500 italic mt-1">High variable cost (fresh ingredients).</li>
+                            </ul>
+                        </div>
+                        <div class="space-y-2">
+                            <h4 class="text-sm font-semibold text-gray-900">Strategy Tips:</h4>
+                            <p class="text-xs text-gray-600"><strong>Joy:</strong> Watch out for inventory shrinkage!</p>
+                            <p class="text-xs text-gray-600"><strong>Joshua:</strong> Use Pre-Order to secure sales early.</p>
+                        </div>
+                    </div>
+                    <div class="p-4 bg-gray-50 border-t border-gray-100 text-center">
+                        <button onclick="selectProject('Healthy Breakfast Club')" class="text-blue-600 font-semibold text-sm hover:underline">Select This Project</button>
+                    </div>
+                </div>
+
+                <!-- Option 3 -->
+                <div class="bg-white rounded-xl card-shadow overflow-hidden flex flex-col h-full border hover:border-blue-400 transition-colors">
+                    <div class="bg-purple-100 p-4 border-b border-purple-200">
+                        <h3 class="text-lg font-bold text-purple-800">Option 3: Exam Survival Kits</h3>
+                        <p class="text-xs text-purple-700 uppercase tracking-wide font-semibold mt-1">Seasonal Retail</p>
+                    </div>
+                    <div class="p-6 flex-grow">
+                        <p class="text-gray-700 mb-4 text-sm">Relieve exam stress with curated kits (stationery + mood boosters). Proceeds fund educational resources.</p>
+                        <div class="bg-gray-50 p-3 rounded mb-4">
+                            <h4 class="text-xs font-bold text-gray-500 uppercase mb-2">Math Profile</h4>
+                            <ul class="text-sm space-y-1">
+                                <li class="flex justify-between"><span>Gradient ($m$):</span> <span class="text-yellow-600 font-bold">MED</span></li>
+                                <li class="flex justify-between"><span>Fixed Cost ($c$):</span> <span class="text-green-600 font-bold">LOW</span></li>
+                                <li class="text-xs text-gray-500 italic mt-1">Easy to calculate wholesale costs.</li>
+                            </ul>
+                        </div>
+                        <div class="space-y-2">
+                            <h4 class="text-sm font-semibold text-gray-900">Strategy Tips:</h4>
+                            <p class="text-xs text-gray-600"><strong>Joy:</strong> Bundle items to increase value.</p>
+                            <p class="text-xs text-gray-600"><strong>Darren:</strong> Focus on assembly line speed.</p>
+                        </div>
+                    </div>
+                    <div class="p-4 bg-gray-50 border-t border-gray-100 text-center">
+                        <button onclick="selectProject('Exam Survival Kits')" class="text-blue-600 font-semibold text-sm hover:underline">Select This Project</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: MEETING 1 -->
+        <section id="meeting1" class="tab-content hidden">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">📅 Meeting 1: The Blueprint</h2>
+                    <p class="text-gray-600">Planning & Strategy. <span class="text-sm bg-blue-100 text-blue-800 px-2 py-0.5 rounded ml-2" id="selectedProjectBadge">No Project Selected</span></p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Research & Inputs -->
+                <div class="space-y-6">
+                    <div class="bg-white p-6 rounded-lg card-shadow border-t-4 border-blue-500">
+                        <h3 class="text-lg font-bold text-gray-900 mb-4">🧮 Math Zone: Building The Model</h3>
+                        <p class="text-sm text-gray-600 mb-4">Joy, enter your researched costs here. Be precise!</p>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Fixed Cost ($c$)</label>
+                                <div class="relative rounded-md shadow-sm">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <span class="text-gray-500 sm:text-sm">Rp</span>
+                                    </div>
+                                    <input type="number" id="inputFixedCost" class="focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 sm:text-sm border-gray-300 rounded-md py-2" placeholder="e.g. 100000" oninput="calculateMath()">
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">Equipment, rental, transport (spent once).</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Variable Cost per Unit ($m_{cost}$)</label>
+                                <div class="relative rounded-md shadow-sm">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <span class="text-gray-500 sm:text-sm">Rp</span>
+                                    </div>
+                                    <input type="number" id="inputVarCost" class="focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 sm:text-sm border-gray-300 rounded-md py-2" placeholder="e.g. 5000" oninput="calculateMath()">
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">Materials, packaging (spent per item).</p>
+                            </div>
+
+                            <div class="border-t border-gray-200 pt-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Selling Price per Unit ($m_{rev}$)</label>
+                                <div class="relative rounded-md shadow-sm">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <span class="text-gray-500 sm:text-sm">Rp</span>
+                                    </div>
+                                    <input type="number" id="inputPrice" class="focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 sm:text-sm border-gray-300 rounded-md py-2" placeholder="e.g. 15000" oninput="calculateMath()">
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">Must be higher than Variable Cost!</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                        <h3 class="font-bold text-gray-900 mb-2">Strategy Reflection</h3>
+                        <textarea class="w-full border border-gray-300 rounded p-2 text-sm focus:outline-none focus:border-blue-500" rows="3" placeholder="Why did we choose this price point? Is it affordable for students?"></textarea>
+                    </div>
+                </div>
+
+                <!-- Equation Output -->
+                <div class="space-y-6">
+                    <div class="bg-gray-900 text-white p-6 rounded-lg card-shadow">
+                        <h3 class="text-lg font-bold text-blue-300 mb-4">Generated Equations</h3>
+                        <div class="space-y-4 font-mono">
+                            <div>
+                                <p class="text-xs text-gray-400">Cost Function (Expenses)</p>
+                                <div class="text-xl" id="outputCostEq">y = 0x + 0</div>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-400">Revenue Function (Income)</p>
+                                <div class="text-xl" id="outputRevEq">y = 0x</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <span class="text-2xl">⚠</span>
+                            </div>
+                            <div class="ml-3">
+                                <h3 class="text-sm font-medium text-yellow-800">Survival Analysis</h3>
+                                <div class="mt-2 text-sm text-yellow-700">
+                                    <p>Break-Even Point (BEP): <span class="font-bold text-xl block mt-1" id="outputBEP">-- Units</span></p>
+                                    <p class="mt-2 text-xs" id="beExplanation">Enter all costs to calculate.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-right">
+                        <button onclick="switchTab('meeting2')" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                            Go to Production (Meeting 2) →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: MEETING 2 -->
+        <section id="meeting2" class="tab-content hidden">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">📅 Meeting 2: The Factory</h2>
+                <p class="text-gray-600">Visualizing Success. Ensure your inputs in Meeting 1 are final based on receipts!</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Checklist -->
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="bg-white p-6 rounded-lg card-shadow">
+                        <h3 class="font-bold text-gray-900 mb-4">✅ Leader Checklist</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-start">
+                                <input type="checkbox" class="h-4 w-4 text-blue-600 border-gray-300 rounded mt-1">
+                                <span class="ml-2 text-sm text-gray-700"><strong>Darren:</strong> All receipts collected and costs verified.</span>
+                            </label>
+                            <label class="flex items-start">
+                                <input type="checkbox" class="h-4 w-4 text-blue-600 border-gray-300 rounded mt-1">
+                                <span class="ml-2 text-sm text-gray-700"><strong>Darren:</strong> Batch 1 inventory counted and QC checked.</span>
+                            </label>
+                            <label class="flex items-start">
+                                <input type="checkbox" class="h-4 w-4 text-blue-600 border-gray-300 rounded mt-1">
+                                <span class="ml-2 text-sm text-gray-700"><strong>Joy:</strong> Equations updated with real receipt data.</span>
+                            </label>
+                            <label class="flex items-start">
+                                <input type="checkbox" class="h-4 w-4 text-blue-600 border-gray-300 rounded mt-1">
+                                <span class="ml-2 text-sm text-gray-700"><strong>Joshua:</strong> Giant Graph drawn on carton.</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                        <h4 class="font-bold text-blue-900 text-sm mb-2">Math Reality Check</h4>
+                        <p class="text-xs text-blue-800">If your Variable Cost ($m$) is higher than expected, your Break-Even point will move to the right (harder to reach). Check the graph!</p>
+                    </div>
+                </div>
+
+                <!-- Chart Container -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white p-4 rounded-lg card-shadow">
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">📈 The Profit Path (SPLDV Graph)</h3>
+                        <!-- Chart Container Styled as per requirements -->
+                        <div class="chart-container">
+                            <canvas id="breakEvenChart"></canvas>
+                        </div>
+                        <div class="mt-4 flex justify-center space-x-6 text-sm">
+                            <div class="flex items-center"><span class="w-3 h-3 bg-red-500 rounded-full mr-2"></span> Cost Line</div>
+                            <div class="flex items-center"><span class="w-3 h-3 bg-green-500 rounded-full mr-2"></span> Revenue Line</div>
+                            <div class="flex items-center"><span class="w-3 h-3 bg-blue-500 rounded-full mr-2"></span> Break-Even Point</div>
+                        </div>
+                    </div>
+                    <div class="text-right mt-4">
+                        <button onclick="switchTab('meeting3')" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700">
+                            Start Selling (Meeting 3) →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: MEETING 3 -->
+        <section id="meeting3" class="tab-content hidden">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">📅 Meeting 3: Action Day</h2>
+                <p class="text-gray-600">Live Tracking. Update this as you make sales!</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <!-- Stats Cards -->
+                <div class="bg-white p-4 rounded-lg card-shadow border-t-4 border-blue-500">
+                    <p class="text-xs text-gray-500 uppercase font-bold">Units Sold</p>
+                    <div class="flex items-center justify-between mt-2">
+                        <h3 class="text-3xl font-bold text-gray-900" id="displayUnitsSold">0</h3>
+                        <div class="flex space-x-1">
+                            <button onclick="updateSales(-1)" class="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center font-bold text-gray-600">-</button>
+                            <button onclick="updateSales(1)" class="w-8 h-8 rounded-full bg-blue-600 hover:bg-blue-700 flex items-center justify-center font-bold text-white shadow">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-lg card-shadow border-t-4 border-green-500">
+                    <p class="text-xs text-gray-500 uppercase font-bold">Total Revenue</p>
+                    <h3 class="text-2xl font-bold text-green-600 mt-2" id="displayTotalRev">Rp 0</h3>
+                </div>
+
+                <div class="bg-white p-4 rounded-lg card-shadow border-t-4 border-red-500">
+                    <p class="text-xs text-gray-500 uppercase font-bold">Total Cost</p>
+                    <h3 class="text-2xl font-bold text-red-600 mt-2" id="displayTotalCost">Rp 0</h3>
+                </div>
+
+                <div class="bg-white p-4 rounded-lg card-shadow border-t-4 border-gray-500" id="statusCard">
+                    <p class="text-xs text-gray-500 uppercase font-bold">Current Status</p>
+                    <h3 class="text-2xl font-bold text-gray-600 mt-2" id="displayNetStatus">Waiting...</h3>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2">
+                    <div class="bg-white p-6 rounded-lg card-shadow">
+                        <h3 class="font-bold text-gray-900 mb-4">📊 Live Progress</h3>
+                        <!-- Progress Bar -->
+                        <div class="mb-2 flex justify-between text-sm text-gray-600">
+                            <span>Start</span>
+                            <span id="labelBEPProgress">Break-Even Point</span>
+                            <span>Target Zone</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-4 mb-6 relative overflow-hidden">
+                            <div id="progressBar" class="bg-blue-600 h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            <!-- BEP Marker -->
+                            <div id="bepMarker" class="absolute top-0 bottom-0 w-0.5 bg-black" style="left: 0%"></div>
+                        </div>
+
+                        <!-- Mini Chart for Quick Ref -->
+                        <p class="text-sm text-gray-500 mb-2">Reference Chart (See Meeting 2 for full details)</p>
+                         <div class="w-full h-48 bg-gray-50 rounded border border-gray-200 flex items-center justify-center text-gray-400 text-sm">
+                            (Chart Data Linked to Main Graph)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-1 space-y-4">
+                    <div class="bg-purple-50 p-6 rounded-lg border border-purple-100">
+                        <h3 class="font-bold text-purple-900 mb-2">🦁 Reflection: Action Day</h3>
+                        <p class="text-sm text-gray-600 mb-4">Profile: Risk-Takers / Caring</p>
+                        <textarea class="w-full border border-purple-200 rounded p-2 text-sm focus:outline-none focus:border-purple-500" rows="4" placeholder="How did it feel to ask strangers to buy? How did we handle rejection?"></textarea>
+                    </div>
+                    <div class="text-right">
+                        <button onclick="switchTab('meeting4')" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700">
+                            End Project (Meeting 4) →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: MEETING 4 -->
+        <section id="meeting4" class="tab-content hidden">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">📅 Meeting 4: The Legacy</h2>
+                <p class="text-gray-600">Evaluation & Impact. The moment of truth.</p>
+            </div>
+
+            <div class="bg-white rounded-lg card-shadow overflow-hidden mb-8">
+                <div class="bg-gray-800 p-6 text-center">
+                    <h3 class="text-xl font-bold text-white mb-2">Final Financial Audit</h3>
+                    <p class="text-blue-300 text-sm">Official Report for <span id="finalGroupName">Team</span></p>
+                </div>
+                <div class="p-8">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center divide-y md:divide-y-0 md:divide-x divide-gray-200">
+                        <div class="pb-4 md:pb-0">
+                            <p class="text-sm text-gray-500 uppercase tracking-wide">Total Revenue</p>
+                            <p class="text-2xl font-bold text-green-600 mt-2" id="finalRev">Rp 0</p>
+                        </div>
+                        <div class="py-4 md:py-0">
+                            <p class="text-sm text-gray-500 uppercase tracking-wide">Total Expenses</p>
+                            <p class="text-2xl font-bold text-red-600 mt-2" id="finalExp">Rp 0</p>
+                        </div>
+                        <div class="pt-4 md:pt-0">
+                            <p class="text-sm text-gray-500 uppercase tracking-wide">Net Donation (Profit)</p>
+                            <p class="text-4xl font-extrabold text-blue-600 mt-2" id="finalProfit">Rp 0</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 p-6 border-t border-gray-100 text-center">
+                    <p class="text-gray-600 italic" id="finalMessage">Analysis Pending...</p>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <h3 class="text-lg font-bold text-gray-900">📝 Final Reflection</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Mathematical Literacy</label>
+                        <textarea class="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-blue-500" rows="3" placeholder="How did the SPLDV graph help us make decisions? What if we ignored Fixed Costs?"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Global Context</label>
+                        <textarea class="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-blue-500" rows="3" placeholder="Is this business model sustainable? If we paid ourselves a salary, would we still have profit?"></textarea>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 p-4 bg-yellow-50 border border-yellow-200 rounded text-center text-sm text-yellow-800">
+                <p><strong>Next Step:</strong> Compile your photos, graph, and this report into your portfolio.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-white border-t border-gray-200 mt-auto">
+        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+            <p class="text-center text-sm text-gray-500">Student Action Guidebook SPA • Service as Action x SPLDV</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // State Management
+        const state = {
+            groupName: '',
+            selectedProject: '',
+            fixedCost: 0,
+            varCost: 0,
+            price: 0,
+            unitsSold: 0,
+            bep: 0,
+            chartInstance: null
+        };
+
+        // Navigation Logic
+        function switchTab(tabId) {
+            // Hide all sections
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('block');
+            });
+            
+            // Show selected section
+            const target = document.getElementById(tabId);
+            target.classList.remove('hidden');
+            target.classList.add('block');
+
+            // Update Nav visual state
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active', 'text-blue-600', 'border-blue-600'));
+            const navBtn = document.getElementById(`tab-${tabId}`);
+            if(navBtn) navBtn.classList.add('active');
+
+            // Special trigger for chart resize/render
+            if(tabId === 'meeting2' || tabId === 'meeting3') {
+                updateChart();
+            }
+            if(tabId === 'meeting4') {
+                calculateFinal();
+            }
+            
+            // Scroll to top
+            window.scrollTo(0,0);
+        }
+
+        // Project Selection Logic
+        function selectProject(projectName) {
+            state.selectedProject = projectName;
+            document.getElementById('selectedProjectBadge').textContent = projectName;
+            document.getElementById('selectedProjectBadge').classList.remove('bg-blue-100', 'text-blue-800');
+            document.getElementById('selectedProjectBadge').classList.add('bg-green-100', 'text-green-800');
+            
+            // Auto-switch to Meeting 1
+            switchTab('meeting1');
+        }
+
+        // Math Calculation Logic (Meeting 1)
+        function calculateMath() {
+            // Get inputs
+            const fc = parseFloat(document.getElementById('inputFixedCost').value) || 0;
+            const vc = parseFloat(document.getElementById('inputVarCost').value) || 0;
+            const p = parseFloat(document.getElementById('inputPrice').value) || 0;
+
+            // Update state
+            state.fixedCost = fc;
+            state.varCost = vc;
+            state.price = p;
+
+            // Update Equation Text
+            document.getElementById('outputCostEq').textContent = `y = ${vc.toLocaleString()}x + ${fc.toLocaleString()}`;
+            document.getElementById('outputRevEq').textContent = `y = ${p.toLocaleString()}x`;
+
+            // Calculate BEP
+            const denom = p - vc;
+            const outputBEP = document.getElementById('outputBEP');
+            const explanation = document.getElementById('beExplanation');
+
+            if (p > 0 && vc > 0 && denom > 0) {
+                const bepUnits = fc / denom;
+                state.bep = Math.ceil(bepUnits); // Roundup because you can't sell 0.5 unit
+                
+                outputBEP.textContent = `${state.bep} Units`;
+                outputBEP.className = "font-bold text-xl block mt-1 text-green-700";
+                explanation.textContent = `You earn ${p-vc} per unit (Contribution Margin). You need to sell ${state.bep} units to cover your ${fc} fixed cost.`;
+            } else if (p > 0 && vc >= p) {
+                outputBEP.textContent = "IMPOSSIBLE";
+                outputBEP.className = "font-bold text-xl block mt-1 text-red-600";
+                explanation.textContent = "Your Variable Cost is higher than or equal to Price. You will lose money on every sale!";
+                state.bep = 0;
+            } else {
+                outputBEP.textContent = "-- Units";
+                explanation.textContent = "Enter valid costs to calculate.";
+                state.bep = 0;
+            }
+        }
+
+        // Chart Initialization & Update (Meeting 2)
+        function initChart() {
+            const ctx = document.getElementById('breakEvenChart').getContext('2d');
+            
+            state.chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [0, 10, 20, 30, 40, 50], // Initial dummy labels
+                    datasets: [
+                        {
+                            label: 'Cost (Expenses)',
+                            data: [0, 0, 0, 0, 0, 0],
+                            borderColor: '#EF4444', // Red
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            borderWidth: 2,
+                            tension: 0
+                        },
+                        {
+                            label: 'Revenue (Income)',
+                            data: [0, 0, 0, 0, 0, 0],
+                            borderColor: '#10B981', // Green
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderWidth: 2,
+                            tension: 0
+                        },
+                        {
+                            label: 'Current Status',
+                            data: [],
+                            borderColor: '#3B82F6', // Blue
+                            backgroundColor: '#3B82F6',
+                            pointRadius: 6,
+                            pointHoverRadius: 8,
+                            showLine: false // Only show points
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': Rp ' + context.parsed.y.toLocaleString();
+                                }
+                            }
+                        },
+                        legend: {
+                            position: 'bottom',
+                        },
+                        title: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Units Sold (x)'
+                            },
+                            grid: {
+                                color: '#F3F4F6'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Rupiah (y)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return 'Rp ' + (value/1000) + 'k';
+                                }
+                            },
+                            grid: {
+                                color: '#F3F4F6'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChart() {
+            if (!state.chartInstance) {
+                initChart();
+            }
+
+            const chart = state.chartInstance;
+            const bep = state.bep > 0 ? state.bep : 10;
+            const maxUnits = Math.max(bep * 2, state.unitsSold + 5, 20); // Dynamic X axis range
+            
+            // Generate Labels (X axis points)
+            // Points: 0, BEP, Max
+            const labels = [];
+            for(let i=0; i<=maxUnits; i+= Math.ceil(maxUnits/5)) {
+                labels.push(i);
+            }
+            if (!labels.includes(state.unitsSold)) {
+                labels.push(state.unitsSold);
+            }
+            labels.sort((a,b) => a-b);
+            
+            // Remove duplicates
+            const uniqueLabels = [...new Set(labels)];
+
+            // Generate Data
+            const costData = uniqueLabels.map(x => state.fixedCost + (state.varCost * x));
+            const revData = uniqueLabels.map(x => state.price * x);
+            
+            // Current Status Point
+            const currentRev = state.price * state.unitsSold;
+            // We need to map the current status point to the correct X index. 
+            // ChartJS line chart expects data array length to match labels.
+            const statusData = uniqueLabels.map(x => x === state.unitsSold ? currentRev : null);
+
+            chart.data.labels = uniqueLabels;
+            chart.data.datasets[0].data = costData;
+            chart.data.datasets[1].data = revData;
+            chart.data.datasets[2].data = statusData;
+
+            chart.update();
+        }
+
+        // Meeting 3: Sales Tracking Logic
+        function updateSales(change) {
+            const newCount = state.unitsSold + change;
+            if (newCount < 0) return;
+
+            state.unitsSold = newCount;
+            
+            // Calculate Totals
+            const totalRev = state.unitsSold * state.price;
+            const totalCost = state.fixedCost + (state.unitsSold * state.varCost);
+            const net = totalRev - totalCost;
+
+            // DOM Updates
+            document.getElementById('displayUnitsSold').textContent = state.unitsSold;
+            document.getElementById('displayTotalRev').textContent = `Rp ${totalRev.toLocaleString()}`;
+            document.getElementById('displayTotalCost').textContent = `Rp ${totalCost.toLocaleString()}`;
+
+            // Status Card
+            const statusCard = document.getElementById('statusCard');
+            const statusText = document.getElementById('displayNetStatus');
+            
+            if (state.unitsSold < state.bep) {
+                statusText.textContent = `Loss: Rp ${Math.abs(net).toLocaleString()}`;
+                statusText.classList.remove('text-green-600', 'text-gray-600');
+                statusText.classList.add('text-red-600');
+                statusCard.classList.remove('border-green-500', 'border-gray-500');
+                statusCard.classList.add('border-red-500');
+            } else if (state.unitsSold === state.bep && state.bep > 0) {
+                 statusText.textContent = "Break-Even Reached!";
+                 statusText.classList.remove('text-red-600', 'text-green-600');
+                 statusText.classList.add('text-gray-600');
+                 statusCard.classList.remove('border-red-500', 'border-green-500');
+                 statusCard.classList.add('border-gray-500');
+            } else if (state.unitsSold > state.bep) {
+                statusText.textContent = `Profit: Rp ${net.toLocaleString()}`;
+                statusText.classList.remove('text-red-600', 'text-gray-600');
+                statusText.classList.add('text-green-600');
+                statusCard.classList.remove('border-red-500', 'border-gray-500');
+                statusCard.classList.add('border-green-500');
+            }
+
+            // Update Progress Bar
+            const bar = document.getElementById('progressBar');
+            const marker = document.getElementById('bepMarker');
+            
+            // Let's define the scale: 0 to BEP*1.5
+            const maxScale = state.bep > 0 ? state.bep * 1.5 : 20;
+            const percentage = Math.min((state.unitsSold / maxScale) * 100, 100);
+            bar.style.width = `${percentage}%`;
+            
+            const bepPercent = state.bep > 0 ? (state.bep / maxScale) * 100 : 0;
+            marker.style.left = `${bepPercent}%`;
+            
+            // Color change based on BEP
+            if(state.unitsSold >= state.bep && state.bep > 0) {
+                bar.classList.remove('bg-blue-600');
+                bar.classList.add('bg-green-500');
+            } else {
+                bar.classList.add('bg-blue-600');
+                bar.classList.remove('bg-green-500');
+            }
+
+            // Update chart if visible
+            // We don't call updateChart() constantly to avoid perf hit, but here it's fine
+            if(state.chartInstance) updateChart();
+        }
+
+        // Meeting 4: Final Calculation
+        function calculateFinal() {
+            const groupName = document.getElementById('groupNameInput').value || 'Your Team';
+            document.getElementById('finalGroupName').textContent = groupName;
+
+            const totalRev = state.unitsSold * state.price;
+            const totalCost = state.fixedCost + (state.unitsSold * state.varCost);
+            const net = totalRev - totalCost;
+
+            document.getElementById('finalRev').textContent = `Rp ${totalRev.toLocaleString()}`;
+            document.getElementById('finalExp').textContent = `Rp ${totalCost.toLocaleString()}`;
+            document.getElementById('finalProfit').textContent = `Rp ${net.toLocaleString()}`;
+
+            const msg = document.getElementById('finalMessage');
+            if (net > 0) {
+                msg.textContent = `Great job, Team ${groupName}! You have successfully raised funds for your cause.`;
+                msg.className = "text-green-600 italic font-semibold";
+            } else if (net === 0) {
+                msg.textContent = `You broke even! While there's no cash donation, you successfully ran a sustainable project without losing money.`;
+                msg.className = "text-gray-600 italic";
+            } else {
+                msg.textContent = `The project operated at a loss. Use this as a learning opportunity to analyze costs vs pricing for next time.`;
+                msg.className = "text-red-600 italic";
+            }
+        }
+
+        // Initial setup
+        window.addEventListener('load', () => {
+            // Nothing specific to run on load, user starts at Tab 1
+        });
+
+    </script>
+</body>
+</html>
